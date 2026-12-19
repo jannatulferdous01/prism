@@ -1,0 +1,10 @@
+import { chromium } from '@playwright/test';
+const b = await chromium.launch(); const ctx = await b.newContext({ storageState: 'playwright/.auth/admin.json' }); const p = await ctx.newPage();
+await p.goto(process.argv[2] + '/stats'); await p.waitForTimeout(3000);
+await p.getByRole('button', { name: 'Lifetime' }).click(); await p.waitForTimeout(3000);
+const t = await p.getByRole('main').innerText(); console.log(t.slice(t.indexOf('Tokens & money'), t.indexOf('Tokens & money') + 1500));
+await p.getByRole('button', { name: 'Packages', exact: true }).click(); await p.waitForTimeout(3000);
+const m = await p.getByRole('main').innerText(); console.log('=====PACKAGES MONEY\n' + m.slice(m.indexOf('Money'), m.indexOf('Money') + 1800));
+console.log(await p.getByRole('table').nth(2).locator('tr').first().evaluate(r => [...r.children].map(c => c.tagName + ':' + c.getAttribute('role')).join(' ')));
+console.log(await p.getByRole('table').nth(2).locator('tbody tr').first().evaluate(r => [...r.children].map(c => c.tagName + ':' + c.getAttribute('role')).join(' ')));
+await b.close();

@@ -1,0 +1,14 @@
+import { chromium } from '@playwright/test';
+import fs from 'fs';
+const B = 'https://st-app.useprismai.com', out = process.argv[2];
+const b = await chromium.launch(); const ctx = await b.newContext({ storageState: 'playwright/.auth/user.json', viewport: { width: 1440, height: 900 } }); const p = await ctx.newPage();
+await p.goto(B + '/studio'); await p.waitForTimeout(2500);
+const cb = p.locator('[role="region"]').filter({ has: p.locator('a[href="/privacy#cookies"]') }); if (await cb.isVisible()) await cb.getByRole('button').last().click();
+await p.getByRole('link', { name: 'Open template Live' }).click(); await p.waitForTimeout(3000);
+fs.writeFileSync(out + '/u3_template.txt', p.url() + '\n' + (await p.locator('body').ariaSnapshot()).split('\n').filter(x => !/\/url|img "/.test(x)).join('\n'));
+await p.goto(B + '/chat'); await p.waitForTimeout(2000);
+await p.getByRole('button', { name: 'Choose Auto, Single or Multi' }).click();
+const d = p.getByRole('dialog', { name: 'Choose how Prism answers' });
+await d.getByRole('button', { name: /^ChatGPT variant/ }).click(); await p.waitForTimeout(1000);
+fs.writeFileSync(out + '/u3_variant.txt', await d.ariaSnapshot());
+await b.close();

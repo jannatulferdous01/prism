@@ -1,0 +1,11 @@
+import { chromium } from '@playwright/test';
+const B = 'https://st-app.useprismai.com';
+const b = await chromium.launch(); const ctx = await b.newContext({ storageState: 'playwright/.auth/user.json', viewport: { width: 1440, height: 900 } }); const p = await ctx.newPage();
+await p.goto(B + '/chat'); await p.waitForTimeout(2500);
+const cb = p.locator('[role="region"]').filter({ has: p.locator('a[href="/privacy#cookies"]') }); if (await cb.isVisible()) await cb.getByRole('button').last().click();
+await p.getByRole('complementary').getByRole('button').last().click();
+await p.getByRole('menuitem', { name: 'Settings' }).click();
+await p.getByRole('dialog').getByRole('navigation').getByRole('button', { name: 'Usage' }).click(); await p.waitForTimeout(2000);
+await p.getByRole('button', { name: /See what .* was spent on/ }).first().click(); await p.waitForTimeout(3000);
+console.log(p.url()); console.log((await p.locator('body').ariaSnapshot()).split('\n').filter(l => !/^\s+- (link|\/url)/.test(l)).slice(-60).join('\n'));
+await b.close();

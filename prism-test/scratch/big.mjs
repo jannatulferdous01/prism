@@ -1,0 +1,13 @@
+import { chromium } from '@playwright/test';
+import fs from 'fs';
+const B = 'https://st-app.useprismai.com';
+fs.mkdirSync('scratch/tmp', { recursive: true });
+const f = 'scratch/tmp/big-51MB.pdf'; const buf = Buffer.alloc(51 * 1024 * 1024, 0x20); buf.write('%PDF-1.4\n', 0); fs.writeFileSync(f, buf);
+const b = await chromium.launch(); const ctx = await b.newContext({ storageState: 'playwright/.auth/user.json' }); const p = await ctx.newPage();
+const reqs = []; p.on('request', r => { if (r.method() !== 'GET' && /upload|files|s3/.test(r.url())) reqs.push(r.method() + ' ' + r.url().slice(0, 80)); });
+await p.goto(B + '/chat'); await p.waitForTimeout(3000);
+await p.locator('input[type=file]').first().setInputFiles(f); await p.waitForTimeout(4000);
+const t = await p.locator('body').innerText(); console.log(t.split('\n').filter(l => /MB|limit|large|big|file/i.test(l)).slice(0, 10).join('\n'));
+console.log('uploads:', reqs);
+await p.screenshot({ path: 'scratch/tmp/big.png' });
+await b.close(); fs.unlinkSync(f);

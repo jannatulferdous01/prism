@@ -1,0 +1,16 @@
+import { chromium } from '@playwright/test';
+import fs from 'fs';
+const B = 'https://st-app.useprismai.com', out = process.argv[2];
+const b = await chromium.launch(); const ctx = await b.newContext({ storageState: 'playwright/.auth/user.json', viewport: { width: 1440, height: 900 } }); const p = await ctx.newPage();
+await p.goto(B + '/chat'); await p.waitForTimeout(3000);
+const cb = p.locator('[role="region"]').filter({ has: p.locator('a[href="/privacy#cookies"]') }); if (await cb.isVisible()) await cb.getByRole('button').last().click();
+await p.getByRole('button', { name: 'Choose Auto, Single or Multi' }).click(); await p.waitForTimeout(1500);
+fs.writeFileSync(out + '/c_modepicker.txt', await p.locator('body').ariaSnapshot());
+await p.keyboard.press('Escape');
+await p.getByRole('button', { name: 'Attach and tools' }).click(); await p.waitForTimeout(1200);
+fs.writeFileSync(out + '/c_tools.txt', await p.locator('body').ariaSnapshot());
+await p.keyboard.press('Escape');
+const bal = await (await p.request.get(B + '/api/v1/me/balance')).text(); console.log('balance', bal.slice(0, 400));
+const plan = await (await p.request.get(B + '/api/v1/me/plan')).text(); console.log('plan', plan.slice(0, 600));
+const models = await (await p.request.get(B + '/api/v1/models')).json(); fs.writeFileSync(out + '/models.json', JSON.stringify(models, null, 1));
+await b.close();

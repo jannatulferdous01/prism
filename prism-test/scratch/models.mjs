@@ -1,0 +1,11 @@
+import { chromium } from '@playwright/test';
+const b = await chromium.launch(); const p = await (await b.newContext({ storageState: 'playwright/.auth/user.json', viewport: { width: 1440, height: 900 } })).newPage();
+await p.goto('https://st-app.useprismai.com/chat/01a23c27-d374-71aa-84e6-b9841466437c'); await p.waitForTimeout(3500);
+const cb = p.locator('[role="region"]').filter({ has: p.locator('a[href="/privacy#cookies"]') }); if (await cb.isVisible().catch(() => false)) await cb.getByRole('button').last().click();
+await p.getByRole('button', { name: /^Models/ }).click(); await p.waitForTimeout(1200);
+console.log((await p.locator('body').ariaSnapshot()).split('\n').filter(l => /dialog|menu|switch|button|tab|option/.test(l) && !/Options for|link/.test(l)).slice(0, 40).join('\n'));
+await p.getByRole('dialog').getByRole('button', { name: /^Claude variant/ }).click().catch(e => console.log('no variant btn')); await p.waitForTimeout(800);
+await p.getByRole('dialog').getByRole('button', { name: 'Claude Sonnet 5.5', exact: true }).click().catch(e => console.log('no sonnet')); await p.waitForTimeout(1200);
+console.log('---- after choosing another Claude variant');
+console.log((await p.locator('body').ariaSnapshot()).split('\n').filter(l => /dialog|alertdialog|heading|button|paragraph/.test(l) && !/Options for|link/.test(l)).slice(-25).join('\n'));
+await b.close();

@@ -1,0 +1,30 @@
+import { chromium } from '@playwright/test';
+import fs from 'fs';
+const B = 'https://st-app.useprismai.com', out = process.argv[2];
+const b = await chromium.launch(); const ctx = await b.newContext({ storageState: 'playwright/.auth/user.json', viewport: { width: 1440, height: 900 }, acceptDownloads: true }); const p = await ctx.newPage();
+const bal = async () => (await (await p.request.get(B + '/api/v1/me/balance')).json()).data.spendable;
+const cookie = async () => { const cb = p.locator('[role="region"]').filter({ has: p.locator('a[href="/privacy#cookies"]') }); if (await cb.isVisible().catch(() => false)) await cb.getByRole('button').last().click(); };
+// 1) file with Haiku (default is now Haiku single)
+let b0 = await bal();
+await p.goto(B + '/chat'); await p.waitForTimeout(2500); await cookie();
+console.log('composer model:', await p.getByRole('button', { name: 'Choose Auto, Single or Multi' }).innerText());
+await p.getByRole('textbox', { name: 'Message' }).fill('Make a TXT file named qa-check.txt that contains exactly one line: hello prism');
+await p.keyboard.press('Enter');
+await p.waitForTimeout(25000);
+fs.writeFileSync(out + '/f_file.txt', p.url() + '\n' + await p.getByRole('main').ariaSnapshot());
+await p.screenshot({ path: out + '/f_file.png' });
+console.log('file turn cost', b0 - await bal());
+// 2) long answer then Stop
+b0 = await bal();
+await p.goto(B + '/chat'); await p.waitForTimeout(2500);
+await p.getByRole('textbox', { name: 'Message' }).fill('Count from 1 to 400, one number per line, no other text.');
+await p.keyboard.press('Enter');
+await p.waitForTimeout(2500);
+fs.writeFileSync(out + '/f_stream.txt', await p.getByRole('main').ariaSnapshot());
+const stop = p.getByRole('button', { name: /stop/i }).first();
+console.log('stop buttons:', await p.getByRole('button', { name: /stop/i }).allInnerTexts(), await p.getByRole('button', { name: /stop/i }).evaluateAll(e => e.map(x => x.getAttribute('aria-label'))));
+if (await stop.isVisible()) await stop.click();
+await p.waitForTimeout(4000);
+fs.writeFileSync(out + '/f_stopped.txt', await p.getByRole('main').ariaSnapshot());
+console.log('stopped turn cost', b0 - await bal());
+await b.close();

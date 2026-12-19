@@ -1,0 +1,31 @@
+import { chromium } from '@playwright/test';
+import 'dotenv/config';
+import fs from 'fs';
+const out = process.argv[2];
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+const p = await ctx.newPage();
+// user account state
+const u = await ctx.newPage();
+await u.goto(process.env.PRISM_BASE_URL + '/login');
+await u.locator('input[type="email"], input[name="email"], input[autocomplete="username"]').first().fill(process.env.PRISM_EMAIL);
+await u.locator('input[type="password"]').fill(process.env.PRISM_PASSWORD);
+await u.locator('main button[type="submit"]').first().click();
+await u.waitForURL(/chat/, { timeout: 45000 });
+const me = await (await u.request.get(process.env.PRISM_BASE_URL + '/api/v1/me')).json();
+fs.writeFileSync(out + '/me.json', JSON.stringify(me, null, 2));
+// admin
+await p.goto(process.env.PRISM_ADMIN_URL, { waitUntil: 'domcontentloaded' });
+await p.waitForTimeout(3000);
+fs.writeFileSync(out + '/admin-login.txt', p.url() + '\n' + await p.locator('body').ariaSnapshot());
+await p.screenshot({ path: out + '/admin-login.png' });
+const email = p.locator('input[type="email"], input[name="email"], input[autocomplete="username"], input[type="text"]').first();
+await email.fill(process.env.PRISM_ADMIN_EMAIL);
+await p.locator('input[type="password"]').fill(process.env.PRISM_ADMIN_PASSWORD);
+await p.locator('button[type="submit"]').first().click();
+await p.waitForTimeout(6000);
+fs.writeFileSync(out + '/admin-home.txt', p.url() + '\n' + await p.locator('body').ariaSnapshot());
+await p.screenshot({ path: out + '/admin-home.png' });
+const links = await p.locator('a[href]').evaluateAll(as => [...new Set(as.map(a => a.getAttribute('href')))]);
+fs.writeFileSync(out + '/admin-links.json', JSON.stringify(links, null, 1));
+await b.close();

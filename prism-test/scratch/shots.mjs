@@ -1,0 +1,16 @@
+import { chromium } from '@playwright/test';
+const B = 'https://st-app.useprismai.com', A = 'https://console-st.useprismai.com', out = process.argv[2];
+const b = await chromium.launch();
+const ctx = await b.newContext({ storageState: 'playwright/.auth/user.json', viewport: { width: 1280, height: 760 } });
+const p = await ctx.newPage();
+const cookie = async (pg) => { const cb = pg.locator('[role="region"]').filter({ has: pg.locator('a[href="/privacy#cookies"]') }); if (await cb.isVisible().catch(() => false)) await cb.getByRole('button').last().click(); };
+const shot = (pg, n) => pg.screenshot({ path: `${out}/${n}.jpg`, type: 'jpeg', quality: 70 });
+await p.goto(B + '/prompt-lab'); await p.waitForTimeout(3000); await cookie(p); await shot(p, 'plb-titles');
+await p.goto(B + '/avatars'); await p.waitForTimeout(3000); await p.getByRole('main').getByRole('button', { name: /Socrates/ }).first().click(); await p.waitForTimeout(5000); await shot(p, 'avatar-socrates');
+await p.goto(B + '/billing'); await p.waitForTimeout(3000); await shot(p, 'billing');
+await p.goto(B + '/billing/success?payment=DOES-NOT-EXIST'); await p.getByText("We're still waiting for your bank.").waitFor({ timeout: 160000 }); await shot(p, 'payment-unknown');
+const a = await (await b.newContext({ storageState: 'playwright/.auth/admin.json', viewport: { width: 1280, height: 900 } })).newPage();
+await a.goto(A + '/stats'); await a.waitForTimeout(3000); await a.getByRole('button', { name: 'Last 30 days' }).click(); await a.waitForTimeout(3000);
+await a.getByRole('heading', { name: /Tokens & money/ }).scrollIntoViewIfNeeded(); await shot(a, 'stats-overview-30d');
+await a.getByRole('button', { name: 'Features', exact: true }).click(); await a.waitForTimeout(3000); await shot(a, 'stats-features-30d');
+await b.close();

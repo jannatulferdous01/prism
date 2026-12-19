@@ -1,0 +1,22 @@
+{
+  "name": "prism-test",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "playwright test",
+    "test:lang": "playwright test tests/languages",
+    "report": "playwright show-report reports/html",
+    "test:regression": "node scripts/run-regression.mjs",
+    "test:regression:ai": "node scripts/run-regression.mjs --ai"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "dotenv": "^16.4.5"
+  }
+}
